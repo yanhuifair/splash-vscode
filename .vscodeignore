@@ -12,3 +12,4 @@ tsconfig.json
 AppIcon.icon/**
 images/icon-master.png
 build/**
+docs/**
