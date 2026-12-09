@@ -1,4 +1,4 @@
-# Splash for VS Code
+# splah for VS Code
 
 [![VS Code 1.104+](https://img.shields.io/badge/VS%20Code-1.104%2B-007ACC?logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
@@ -41,12 +41,12 @@ splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
 
 ### 2. Install the extension
 
-Search for **Splash Local Model Provider** in the Extensions view; or click Install on the
-[Marketplace page](https://marketplace.visualstudio.com/items?itemName=fairyan.splash-model-provider),
+Search for **splah** in the Extensions view; or click Install on the
+[Marketplace page](https://marketplace.visualstudio.com/items?itemName=fairyan.splah),
 or install from the command line:
 
 ```bash
-code --install-extension fairyan.splash-model-provider
+code --install-extension fairyan.splah
 ```
 
 To build and install from source (`npm install && npm run install-ext`), see the

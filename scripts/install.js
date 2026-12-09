@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const outVsix = path.join(root, 'build', 'splash-model-provider.vsix');
+const outVsix = path.join(root, 'build', 'splah.vsix');
 
 const CODE_CLI_CANDIDATES = [
   process.env.CODE_CLI,
@@ -37,8 +37,8 @@ function packageVsix() {
   const bin = vsceBin();
   fs.mkdirSync(path.dirname(outVsix), { recursive: true });
   const args = bin === 'npx'
-    ? ['vsce', 'package', '--no-dependencies', '--allow-missing-repository', '-o', 'build/splash-model-provider.vsix']
-    : ['package', '--no-dependencies', '--allow-missing-repository', '-o', 'build/splash-model-provider.vsix'];
+    ? ['vsce', 'package', '--no-dependencies', '--allow-missing-repository', '-o', 'build/splah.vsix']
+    : ['package', '--no-dependencies', '--allow-missing-repository', '-o', 'build/splah.vsix'];
   run(bin, args, 'vsce package');
   if (!fs.existsSync(outVsix)) {
     throw new Error(`没找到打包结果 ${outVsix}`);
@@ -74,7 +74,7 @@ function main() {
   const version = require(path.join(root, 'package.json')).version;
   const vsix = packageVsix();
   const size = (fs.statSync(vsix).size / 1024).toFixed(1);
-  console.log(`打包完成: build/splash-model-provider.vsix (${size} KB, v${version})`);
+  console.log(`打包完成: build/splah.vsix (${size} KB, v${version})`);
 
   const cli = findCodeCli();
   if (!cli) {
