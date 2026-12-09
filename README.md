@@ -16,6 +16,7 @@
 - API Key 由 VS Code 安全存储，或写入系统钥匙串，避免明文落在 `settings.json`。
 - 状态栏实时显示服务与模型状态，配套诊断与管理命令。
 - 三段独立超时，按 `/status` 的实时状态自动推导，不需要手动调数字。
+- 无遥测：请求只发往你配置的 `splash serve` 地址，不收集任何数据。
 
 > 前置条件：splash 已在本地运行；VS Code ≥ 1.104（Model Provider API 稳定版）。配置组需 1.127+；原生思考块在 1.147+ 自动探测。
 
@@ -27,6 +28,7 @@
 - [命令](#命令)
 - [超时策略](#超时策略)
 - [常见问题](#常见问题)
+- [打赏](#打赏)
 - [更多文档](#更多文档)
 - [许可证](#许可证)
 
@@ -41,9 +43,7 @@ splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
 
 ### 2. 安装扩展
 
-在扩展面板搜索 **splah** 安装；也可以从
-[Marketplace 页面](https://marketplace.visualstudio.com/items?itemName=fairyan.splah)
-点 Install，或用命令行：
+在扩展面板搜索 **splah** 安装，或用命令行：
 
 ```bash
 code --install-extension fairyan.splah
@@ -68,11 +68,10 @@ code --install-extension fairyan.splah
 
 ### 思考内容（reasoning_content）
 
-- 默认**不显示**（`splash.reasoningMode: off`）。思考内容即使以原生块呈现也会参与生成；
-  `stream` / `final` 在旧版 VS Code 里只能当正文文本留在会话历史，下一轮再发给模型，白烧上下文。
-  本地模型上下文本来就紧，所以默认关掉。
+- 默认**不显示**（`splash.reasoningMode: off`）：本地模型上下文本来就紧，而旧版 VS Code 里
+  思考内容只能以正文文本留在会话历史、下一轮再发给模型，白烧上下文。
 - 想看就切 `stream`（实时流式）或 `final`（结尾一次性显示）。VS Code 1.147+ 会自动使用原生可折叠思考块，
-  旧版退化为 Markdown 引用块，且 `**思考过程**` 标题只出现一次。
+  旧版退化为 Markdown 引用块。
 - `final` 模式把整段思考放在正文**之前**，不会跑到回答后面。
 - 按模型覆盖强度用 `splash.thinkingLevels`，见[设置项](#设置项)。
 
@@ -165,18 +164,25 @@ VS Code 1.127+ 可在「管理模型」里为 Splash 添加任意多个配置组
 | --- | --- |
 | 模型列表为空 / 状态栏 `Splash` 带斜杠 | splash 未启动或端口不对，执行 `Splash: 检查本地服务状态` |
 | 中文界面里选不到模型 | 命令面板执行 `Splash: 刷新模型列表`；仍不行看 Output 面板 `Splash` 的报错 |
-| 401 | Key 要和 `--api-key` 一致（splash 除 `/health`、`/ready` 外都要鉴权）。优先检查配置组的 `apiKey`，其次钥匙串，最后 `splash.apiKey`；超时提示里会直接点出是 401 而不是「服务没启动」 |
-| 状态栏出现 `$(warning)` | 服务暂时连不上，显示的是上次成功加载的模型列表（不再被清空）；恢复后图标自动变回 `$(cpu)` |
+| 401 | Key 要和 `--api-key` 一致（splash 除 `/health`、`/ready` 外都要鉴权）。优先检查配置组的 `apiKey`，其次钥匙串，最后 `splash.apiKey`；报错信息会区分 401 和「服务没启动」 |
+| 状态栏出现 `$(warning)` | 服务暂时连不上；会保留上次成功加载的模型列表，恢复后图标自动变回 `$(cpu)` |
 | 思考强度没生效 | 执行 `Splash: 诊断模型`，核对模型 ID 是否和 `splash.thinkingLevels` 的 key 完全一致、值是否被模型 `efforts` 支持；`none` 和布尔 `false` 会明确关闭思考 |
 | 服务端报 `unknown field stream_options` | 不用管：400 且提到 `stream_options` 时会自动去掉它重试；与连接重试叠加时最多发 3 次请求，代价是拿不到 usage |
-| 气泡完全空白 | 模型什么都没返回时会补一句提示（带 `finish` 原因），不再让你对着空气猜；详情看 `Splash: 打开日志` |
-| 服务刚启动时第一次请求报连接失败 | 已自动重试一次（间隔 400ms，请求没发出去时重试是安全的）；仍失败说明端口没监听，执行 `Splash: 检查本地服务状态` |
-| 服务在线但响应慢，却提示「无法连接 splash」 | 三段超时各自独立，且超时后会探 `/health` 区分「在线但慢」和「真没启动」。见[超时策略](#超时策略) |
+| 气泡完全空白 | 模型什么都没返回时，气泡里会给出带 `finish` 原因的提示；详情看 `Splash: 打开日志` |
+| 服务刚启动时第一次请求报连接失败 | 已自动重试一次（间隔 400ms）；仍失败说明端口没监听，执行 `Splash: 检查本地服务状态` |
+| 服务在线但响应慢，却提示「无法连接 splash」 | 三段超时各自独立，且超时后会探 `/health` 区分「在线但慢 / 正在加载模型」和「真的没启动」。见[超时策略](#超时策略) |
 | 超时该由谁决定？ | 默认全交给服务：三项都是 `0`，总时长不限制，由 `splash serve --request-timeout`（默认 `none` = 永不过期）决定；服务端到期返回 504，扩展原样报状态码 + 响应体 |
 | 第一次请求特别慢 | splash 默认 `--idle-release 10m`，空闲 10 分钟后卸载权重，下次请求要重新加载；此时 connect 会推导成 180s。想让机器一直待命就 `splash serve --idle-release off` |
-| 工具确认卡在 `N confirmations pending` | 开 Output 面板 `Splash` 看那轮返回了哪些调用。小模型常给空参数 / 未知工具名，把卡片渲染坏或让执行抛 `Cannot read properties of undefined (reading 'length')`，确认一直挂到会话中止；现在这类调用会被跳过并写明原因 |
-| 会话标题变成 `_回复在 32 tokens 处被截断…_` | 那是 VS Code 的标题小请求（几十 token）被提示污染，已修；若仍异常，重载窗口后复现并贴 `Splash` 频道日志 |
+| 工具确认卡在 `N confirmations pending` | 开 Output 面板 `Splash` 看那轮返回了哪些调用。小模型常给空参数 / 未知工具名，这类调用会被跳过并写明原因，确认卡片不会一直挂着 |
 | Agent 模式每轮 prompt 38k+ tokens、102 个工具 | 工具 schema 占大头，本地小模型容易被压垮。少开 MCP / 工具，设 `splash.maxToolsPerRequest`（如 16）截断工具列表，或把 `splash.reasoningEffort` 设为 `low` 降低每轮耗时 |
+
+## 打赏
+
+如果 splah 帮到了你，欢迎扫码请我喝杯咖啡：
+
+<a href="images/tip.jpg"><img src="images/tip.jpg" width="240" alt="微信赞赏码" /></a>
+
+谢谢支持！
 
 ## 更多文档
 

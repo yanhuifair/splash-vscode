@@ -16,6 +16,7 @@ Repository: [yanhuifair/vscode-splash](https://github.com/yanhuifair/vscode-spla
 - API keys can be stored securely in VS Code Secret Storage or the system keychain instead of plain `settings.json`.
 - Status bar shows service and model state in real time, with diagnostic and management commands.
 - Three independent timeout segments inferred from live `/status` state, so the numbers rarely need tuning.
+- No telemetry: requests only go to the `splash serve` address you configure; nothing else is collected.
 
 > Prerequisites: splash is running locally; VS Code >= 1.104 (stable Model Provider API). Provider configuration groups require VS Code 1.127+; native thinking blocks are auto-detected on VS Code 1.147+.
 
@@ -27,6 +28,7 @@ Repository: [yanhuifair/vscode-splash](https://github.com/yanhuifair/vscode-spla
 - [Commands](#commands)
 - [Timeout Policy](#timeout-policy)
 - [Troubleshooting](#troubleshooting)
+- [Support](#support)
 - [More Documentation](#more-documentation)
 - [License](#license)
 
@@ -41,9 +43,7 @@ splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
 
 ### 2. Install the extension
 
-Search for **splah** in the Extensions view; or click Install on the
-[Marketplace page](https://marketplace.visualstudio.com/items?itemName=fairyan.splah),
-or install from the command line:
+Search for **splah** in the Extensions view, or install from the command line:
 
 ```bash
 code --install-extension fairyan.splah
@@ -68,11 +68,10 @@ The status bar shows `Splash · <model>`; click it to check the server status.
 
 ### Thinking content (`reasoning_content`)
 
-- Hidden by default (`splash.reasoningMode: off`). Thinking still consumes output budget and may be kept in session history.
-  On older VS Code versions it can only be emitted as ordinary assistant text and sent back to the model on the next turn, wasting context.
-  Local models often have tight context budgets, so the default is off.
+- Hidden by default (`splash.reasoningMode: off`): local models have tight context budgets, and on older VS Code versions
+  thinking content can only be kept as ordinary assistant text and sent back to the model on the next turn, wasting context.
 - To view thinking, choose `stream` for live streaming or `final` for a single block at the end. VS Code 1.147+ uses the native collapsible thinking block;
-  older versions fall back to a Markdown blockquote with a single `**思考过程**` heading.
+  older versions fall back to a Markdown blockquote.
 - `final` emits the thinking block before the answer, not after it.
 - Use `splash.thinkingLevels` to override the level for a full model ID. See [Settings](#settings).
 
@@ -165,18 +164,25 @@ The inference reads live state from splash `/status`:
 | --- | --- |
 | Model list is empty or the `Splash` status item has a slash | splash is not running or the port is wrong; run `Splash: 检查本地服务状态` |
 | Models do not appear in a Chinese UI | Run `Splash: 刷新模型列表` from the Command Palette; if it still fails, check the `Splash` Output panel for errors |
-| 401 | The key must match `--api-key`; splash protects every endpoint except `/health` and `/ready`. Check provider group `apiKey` first, then the keychain, then `splash.apiKey`; timeout messages now point out 401 instead of saying "server not started" |
-| The status bar shows `$(warning)` | The server is temporarily unreachable. The extension keeps the last successfully loaded model list instead of clearing it; the icon returns to `$(cpu)` after recovery |
+| 401 | The key must match `--api-key`; splash protects every endpoint except `/health` and `/ready`. Check provider group `apiKey` first, then the keychain, then `splash.apiKey`; error messages distinguish 401 from "server not started" |
+| The status bar shows `$(warning)` | The server is temporarily unreachable. The last successfully loaded model list is kept; the icon returns to `$(cpu)` after recovery |
 | Thinking level does not take effect | Run `Splash: 诊断模型` and verify the model ID matches the `splash.thinkingLevels` key exactly and the value is supported by the model's `efforts`; `none` and boolean `false` explicitly disable thinking |
-| Server reports `unknown field stream_options` | Usually harmless. On 400 errors mentioning `stream_options`, the extension retries without that field; combined with connection retry it can send up to 3 requests, and usage data is unavailable in that mode |
-| Chat bubble is completely empty | If the model returns nothing, the extension adds a short message with the `finish` reason instead of leaving an empty bubble. Use `Splash: 打开日志` for details |
-| First request fails right after starting the server | Connection-level failures are retried once after 400ms. Retrying is safe because the request had not been sent. If it still fails, the port is probably not listening; run `Splash: 检查本地服务状态` |
-| Server is online but slow, yet the extension says it cannot connect | The three timeout segments are independent, and timeout handling now probes `/health` to distinguish "online but slow" from "not started". See [Timeout Policy](#timeout-policy) |
+| Server reports `unknown field stream_options` | Usually harmless: on 400 errors mentioning `stream_options`, the extension retries without that field; combined with connection retry it can send up to 3 requests, and usage data is unavailable in that mode |
+| Chat bubble is completely empty | If the model returns nothing, the bubble shows a short message with the `finish` reason; use `Splash: 打开日志` for details |
+| First request fails right after starting the server | Connection-level failures are retried once after 400ms. If it still fails, the port is probably not listening; run `Splash: 检查本地服务状态` |
+| Server is online but slow, yet the extension says it cannot connect | The three timeout segments are independent, and a timeout probes `/health` to distinguish "online but slow" from "not started". See [Timeout Policy](#timeout-policy) |
 | Who should decide request timeouts? | By default the server decides: all three settings are `0`, total duration is unlimited, and `splash serve --request-timeout` (`none` by default, meaning no expiry) controls the final result. Server-side expiry returns 504 and the extension surfaces the status code plus body |
 | First request is very slow | splash defaults to `--idle-release 10m`, unloads weights after 10 idle minutes, and reloads them on the next request. Connect timeout then infers to 180s. To keep weights resident, run `splash serve --idle-release off` |
-| Tool confirmation stays stuck at `N confirmations pending` | Open the `Splash` Output panel and inspect what the model returned. Small models often emit empty arguments or unknown tool names, which can break the card or throw `Cannot read properties of undefined (reading 'length')`; such calls are now skipped with an explicit reason |
-| Chat title becomes `_回复在 32 tokens 处被截断…_` | That was a VS Code title request (dozens of tokens) polluted by truncation notice. Fixed; if it still happens, reload the window, reproduce, and paste the `Splash` channel log |
+| Tool confirmation stays stuck at `N confirmations pending` | Open the `Splash` Output panel and inspect what the model returned. Small models often emit empty arguments or unknown tool names; such calls are skipped with an explicit reason instead of hanging the confirmation card |
 | Agent mode sends 38k+ tokens and 102 tools per turn | Tool schemas dominate and can overwhelm small local models. Disable unused MCP / tools, set `splash.maxToolsPerRequest` (for example 16), or set `splash.reasoningEffort` to `low` to reduce time per turn |
+
+## Support
+
+If splah helps you, feel free to buy me a coffee:
+
+<a href="images/tip.jpg"><img src="images/tip.jpg" width="240" alt="WeChat Pay tip QR code" /></a>
+
+Thanks for the support!
 
 ## More Documentation
 
