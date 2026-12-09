@@ -4,7 +4,7 @@
   "icon": "images/icon.png",
   "description": "Connect VS Code Chat to a local splash model server.",
   "version": "0.8.0",
-  "publisher": "local",
+  "publisher": "fairyan",
   "license": "MIT",
   "repository": {
     "type": "git",
