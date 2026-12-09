@@ -62,8 +62,8 @@ jobs:
       - name: Upload VSIX
         uses: actions/upload-artifact@v4
         with:
-          name: splah-vsix
-          path: build/splah.vsix
+          name: splash-vsix
+          path: build/splash.vsix
 
       - name: Publish with PAT
         if: env.VSCE_PAT != '' && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true)

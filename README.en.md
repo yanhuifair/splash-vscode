@@ -1,4 +1,4 @@
-# splah for VS Code
+# Splash for VS Code
 
 [![VS Code 1.104+](https://img.shields.io/badge/VS%20Code-1.104%2B-007ACC?logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
@@ -43,10 +43,10 @@ splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
 
 ### 2. Install the extension
 
-Search for **splah** in the Extensions view, or install from the command line:
+Search for **Splash** in the Extensions view, or install from the command line:
 
 ```bash
-code --install-extension fairyan.splah
+code --install-extension fairyan.splash
 ```
 
 To build and install from source (`npm install && npm run install-ext`), see the
@@ -178,7 +178,7 @@ The inference reads live state from splash `/status`:
 
 ## Support
 
-If splah helps you, feel free to buy me a coffee:
+If splash helps you, feel free to buy me a coffee:
 
 <a href="images/tip.jpg"><img src="images/tip.jpg" width="240" alt="WeChat Pay tip QR code" /></a>
 

@@ -1,4 +1,4 @@
-# splah for VS Code
+# Splash for VS Code
 
 [![VS Code 1.104+](https://img.shields.io/badge/VS%20Code-1.104%2B-007ACC?logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
@@ -43,10 +43,10 @@ splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
 
 ### 2. 安装扩展
 
-在扩展面板搜索 **splah** 安装，或用命令行：
+在扩展面板搜索 **Splash** 安装，或用命令行：
 
 ```bash
-code --install-extension fairyan.splah
+code --install-extension fairyan.splash
 ```
 
 想从源码编译安装（`npm install && npm run install-ext`），步骤见
@@ -178,7 +178,7 @@ VS Code 1.127+ 可在「管理模型」里为 Splash 添加任意多个配置组
 
 ## 打赏
 
-如果 splah 帮到了你，欢迎扫码请我喝杯咖啡：
+如果 splash 帮到了你，欢迎扫码请我喝杯咖啡：
 
 <a href="images/tip.jpg"><img src="images/tip.jpg" width="240" alt="微信赞赏码" /></a>
 
