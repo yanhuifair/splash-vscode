@@ -1,6 +1,6 @@
 {
   "name": "vscode-splash",
-  "displayName": "Splash",
+  "displayName": "Splash for VS Code",
   "icon": "images/icon.png",
   "description": "Connect VS Code Chat to a local splash model server.",
   "version": "0.8.0",
@@ -26,7 +26,7 @@
     "languageModelChatProviders": [
       {
         "vendor": "splash",
-        "displayName": "Splash",
+        "displayName": "Splash for VS Code",
         "icon": {
           "light": "images/icon.png",
           "dark": "images/icon.png"
