@@ -1,3 +1,5 @@
+import { l10n } from './l10n';
+
 export interface SplashReasoningInfo {
   readonly thinks?: boolean;
   readonly efforts?: readonly string[];
@@ -262,13 +264,13 @@ export class SplashClient {
       if (!response.ok) {
         const body = await response.text().catch(() => '');
         throw new SplashError(
-          `splash 返回了 ${response.status} ${response.statusText}`,
+          l10n.t('splash returned {status} {statusText}', { status: response.status, statusText: response.statusText }),
           `${response.status} ${body}`.trim(),
           response.status
         );
       }
       if (!response.body) {
-        throw new SplashError('splash 返回了空响应。');
+        throw new SplashError(l10n.t('splash returned an empty response.'));
       }
       attempt.headersArrived();
 
@@ -384,12 +386,12 @@ export class SplashClient {
     const setting = kind === 'connect' ? 'splash.connectTimeoutMs' : kind === 'idle' ? 'splash.idleTimeoutMs' : 'splash.requestTimeoutMs';
     const message =
       kind === 'connect'
-        ? `splash 在 ${limit} ms 内没有应答(${target}),服务可能在加载模型或被其他请求占用。可加大 ${setting}。`
+        ? l10n.t('splash did not respond within {limit} ms ({target}); the server may be loading models or busy with other requests. Raise {setting}.', { limit, target, setting })
         : kind === 'idle'
-          ? `splash 在 ${limit} ms 内没有新输出(${target}),生成太慢或被排队。可加大 ${setting}。`
-          : `splash 请求超过 ${limit} ms 被中断(${target})。可加大 ${setting}。`;
+          ? l10n.t('splash produced no new output within {limit} ms ({target}); generation is too slow or queued. Raise {setting}.', { limit, target, setting })
+          : l10n.t('splash request aborted after {limit} ms ({target}). Raise {setting}.', { limit, target, setting });
     const cause = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    return new SplashTimeoutError(kind, limit, message, `超时中断 kind=${kind};底层错误 ${cause}`);
+    return new SplashTimeoutError(kind, limit, message, l10n.t('timeout abort kind={kind}; underlying error {cause}', { kind, cause }));
   }
   /** 返回是否产出了真正可用的数据块(决定要不要续 idle 计时)。 */
   private handleLine(line: string, onChunk: (chunk: StreamChunk) => void): boolean {
@@ -453,7 +455,7 @@ export class SplashClient {
       const text = await response.text();
       if (!response.ok) {
         throw new SplashError(
-          `splash 请求失败: ${response.status} ${response.statusText}`,
+          l10n.t('splash request failed: {status} {statusText}', { status: response.status, statusText: response.statusText }),
           `${response.status} ${text}`,
           response.status
         );
@@ -476,7 +478,7 @@ export class SplashClient {
         throw error;
       }
       throw new SplashError(
-        `无法连接 splash (${this.baseUrl})。请先运行 splash serve,或在设置里修改 splash.baseUrl。`,
+        l10n.t('Cannot connect to splash ({url}). Run splash serve first, or update splash.baseUrl in settings.', { url: this.baseUrl }),
         String((error as Error)?.cause ?? error),
         undefined,
         true
@@ -527,8 +529,8 @@ function parseJson<T>(body: string, target: string): T {
   } catch {
     const preview = body.replace(/\s+/g, ' ').trim().slice(0, 200);
     throw new SplashError(
-      `splash 的 ${target} 返回的不是 JSON(是不是反代/报错页?)`,
-      preview || '(空响应体)'
+      l10n.t("splash's {target} did not return JSON (reverse proxy / error page?)", { target }),
+      preview || l10n.t('(empty response body)')
     );
   }
 }

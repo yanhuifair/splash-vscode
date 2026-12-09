@@ -1,4 +1,5 @@
 import type { ChatContentPart, ChatFilePart, ChatMessage, ChatRole, ChatToolCall, ChatToolSpec } from './client';
+import { l10n } from './l10n';
 
 export interface ProviderMessageLike {
   readonly role: number;
@@ -21,7 +22,7 @@ const IMAGE_TOKEN_ESTIMATE = 850;
 const MAX_PDF_PAGES_ESTIMATE = 64;
 const PDF_DATA_URL_PREFIX = 'data:application/pdf;base64,';
 
-const IMAGE_PLACEHOLDER = '\n[图片]\n';
+const IMAGE_PLACEHOLDER = l10n.t('\n[Image]\n');
 
 interface ParsedFile {
   part: ChatFilePart;
@@ -94,7 +95,7 @@ export function toChatMessages(messages: readonly ProviderMessageLike[]): ChatMe
         const media = [...toolResult.images, ...toolResult.files.map((file) => file.part)];
         result.push({
           role: 'user',
-          content: [{ type: 'text', text: '以下是上一条工具结果里的附件:' } as ChatContentPart, ...media]
+          content: [{ type: 'text', text: l10n.t('The following attachments belong to the previous tool result:') } as ChatContentPart, ...media]
         });
       }
     }
@@ -329,7 +330,7 @@ function readDataPart(candidate: Record<string, unknown>, data: Uint8Array): Par
     return inline ? { text: inline } : undefined;
   }
   // 未知二进制:不解码,免得把 PNG/PDF 的字节当成提示词塞进去。
-  return { text: `[${mime || '二进制'} 数据, ${bytes.length} 字节]` };
+  return { text: l10n.t('[{mime} data, {bytes} bytes]', { mime: mime || l10n.t('binary'), bytes: bytes.length }) };
 }
 
 function readToolResult(callId: string, content: readonly unknown[]): ToolResultPayload {
@@ -356,7 +357,7 @@ function readToolResult(callId: string, content: readonly unknown[]): ToolResult
       files.push(...parsed.toolResult.files);
     }
   }
-  return { callId, text: texts.join('\n') || '(空结果)', images, files };
+  return { callId, text: texts.join('\n') || l10n.t('(empty result)'), images, files };
 }
 
 /** VS Code 用 `mimeType`;`mime` 只作为兼容旧形状的兜底。 */

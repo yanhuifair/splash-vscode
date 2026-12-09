@@ -38,9 +38,9 @@ check(
   resolveThinkingLevel('m:Q8', undefined, { 'm:Q8': 'none' }, 'xhigh', efforts).supported === true
 );
 const unsupported = resolveThinkingLevel('m:Q8', undefined, { 'm:Q8': 'high' }, 'xhigh', efforts);
-check('不支持的级别被忽略且给出原因', unsupported.level === undefined && !unsupported.supported && /只声明/.test(unsupported.note));
+check('不支持的级别被忽略且给出原因', unsupported.level === undefined && !unsupported.supported && /only declares/.test(unsupported.note));
 check('没有 efforts 时信任模型级配置', resolveThinkingLevel('m:Q8', undefined, { 'm:Q8': 'high' }, 'server', []).level === 'high');
-check('来源写进诊断说明', /来源 thinkingLevels/.test(resolveThinkingLevel('m:Q8', undefined, { 'm:Q8': 'low' }, 'server', efforts).note));
+check('来源写进诊断说明', /from thinkingLevels/.test(resolveThinkingLevel('m:Q8', undefined, { 'm:Q8': 'low' }, 'server', efforts).note));
 
 if (failed) {
   console.log(`\n${failed} 项失败`);

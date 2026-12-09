@@ -1,3 +1,5 @@
+import { l10n } from './l10n';
+
 export interface RawToolCall {
   id?: string;
   name?: string;
@@ -53,31 +55,31 @@ export function resolveToolCalls(records: readonly RawToolCall[], offered: reado
   for (const record of records) {
     const rawName = (record.name ?? '').trim();
     if (!rawName) {
-      skipped.push({ name: '(无名)', args: record.args, reason: '模型没有返回工具名' });
+      skipped.push({ name: l10n.t('(unnamed)'), args: record.args, reason: l10n.t('The model returned no tool name') });
       continue;
     }
     const tool = exact.get(rawName) ?? loose.get(normalizeName(rawName)) ?? undefined;
     if (!tool) {
-      skipped.push({ name: rawName, args: record.args, reason: `不在本次提供的工具列表里(${offered.length} 个工具)` });
+      skipped.push({ name: rawName, args: record.args, reason: l10n.t('Not in the offered tool list ({count} tools)', { count: offered.length }) });
       continue;
     }
 
     const parsed = parseArgs(record.args);
     if (!parsed) {
-      skipped.push({ name: tool.name, args: record.args, reason: '参数不是合法 JSON,修复后仍无法解析' });
+      skipped.push({ name: tool.name, args: record.args, reason: l10n.t('Arguments are not valid JSON and could not be repaired') });
       continue;
     }
 
     const missing = missingRequired(tool.schema, parsed.value);
     if (missing.length) {
-      skipped.push({ name: tool.name, args: record.args, reason: `缺少必需参数: ${missing.join(', ')}` });
+      skipped.push({ name: tool.name, args: record.args, reason: l10n.t('Missing required arguments: {names}', { names: missing.join(', ') }) });
       continue;
     }
 
     const dedupeKey = `${tool.name}\u0000${stableKey(parsed.value)}`;
     const duplicate = seen.get(dedupeKey);
     if (duplicate) {
-      skipped.push({ name: tool.name, args: record.args, reason: `与同一个回复里的另一次调用完全相同(id ${duplicate.callId})` });
+      skipped.push({ name: tool.name, args: record.args, reason: l10n.t('Identical to another call in the same reply (id {id})', { id: duplicate.callId }) });
       continue;
     }
 

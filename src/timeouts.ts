@@ -1,4 +1,5 @@
 import type { SplashTimeouts } from './client';
+import { l10n } from './l10n';
 
 /** `/status` 里跟超时相关的部分(splash 1.6+;字段缺失时用兜底值)。 */
 export interface SplashStatus {
@@ -28,7 +29,7 @@ export function deriveTimeouts(
 ): SplashTimeouts & { notes: string[] } {
   const notes: string[] = [];
   const derived = status ? derivedFromStatus(status) : undefined;
-  const missing = '没有拿到 /status,用内置兜底';
+  const missing = l10n.t('No /status available; using built-in fallbacks');
 
   const connectMs = pick(settings.connectTimeoutMs, derived?.connectMs ?? FALLBACK_CONNECT_MS, notes, 'connectTimeoutMs', derived?.connectNote ?? missing);
   const idleMs = pick(settings.idleTimeoutMs, derived?.idleMs ?? FALLBACK_IDLE_MS, notes, 'idleTimeoutMs', derived?.idleNote ?? missing);
@@ -41,7 +42,7 @@ export function deriveTimeouts(
 /** 只有真正采用了推导值才写日志,否则会把「被设置覆盖掉」的值也打出来误导人。 */
 function pick(settingValue: number, derivedValue: number, notes: string[], name: string, reason: string): number {
   if (settingValue < 0) {
-    notes.push(`${name} 已关闭(不限制)`);
+    notes.push(l10n.t('{name} disabled (unlimited)', { name }));
     return 0;
   }
   if (settingValue > 0) {
@@ -67,16 +68,16 @@ function derivedFromStatus(status: SplashStatus): DerivedTimeouts {
   const base = unloading ? RELOAD_CONNECT_MS : MIN_CONNECT_MS;
   const connectMs = Math.min(MAX_CONNECT_MS, base + waiting * QUEUE_STEP_MS);
   const connectNote = unloading
-    ? `权重已卸载/正在恢复(idle-release ${weights.idle_release_seconds ?? '?'}s)`
+    ? l10n.t('Weights unloaded/restoring (idle-release {seconds}s)', { seconds: weights.idle_release_seconds ?? '?' })
     : waiting > 0
-      ? `${waiting} 个请求在排队`
-      : '服务已就绪';
+      ? l10n.t('{count} requests queued', { count: waiting })
+      : l10n.t('Server ready');
 
   const latency = status.latency?.http_request;
   const count = latency?.count ?? 0;
   const meanMs = count > 0 && latency?.sum ? (latency.sum * 1_000) / count : 0;
   const idleMs = meanMs > 0 ? clamp(meanMs * 5, MIN_IDLE_MS, MAX_IDLE_MS) : FALLBACK_IDLE_MS;
-  const idleNote = meanMs > 0 ? `历史请求平均 ${Math.round(meanMs)}ms 的 5 倍` : '没有历史耗时数据';
+  const idleNote = meanMs > 0 ? l10n.t('5x historical average {ms}ms', { ms: Math.round(meanMs) }) : l10n.t('No historical latency data');
 
   return { connectMs, idleMs, connectNote, idleNote };
 }

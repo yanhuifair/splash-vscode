@@ -1,3 +1,5 @@
+import { l10n } from './l10n';
+
 /** splash.thinkingLevels 里允许的值:字符串级别,或 true=服务端默认 / false=关闭思考。 */
 export type ThinkingLevelValue = string | boolean;
 
@@ -74,7 +76,7 @@ export function resolveThinkingLevel(
       source,
       configured,
       supported: true,
-      note: `${modelId}: 思考强度 ${level === 'server' ? 'server(服务端默认)' : '未指定'},来源 ${source}`
+      note: l10n.t('{model}: thinking level {level}, from {source}', { model: modelId, level: level === 'server' ? l10n.t('server (server default)') : l10n.t('not specified'), source })
     };
   }
   if (level === 'none') {
@@ -83,7 +85,7 @@ export function resolveThinkingLevel(
       source,
       configured,
       supported: true,
-      note: `${modelId}: 思考强度 none(关闭),来源 ${source}`
+      note: l10n.t('{model}: thinking level none (disabled), from {source}', { model: modelId, source })
     };
   }
   if (efforts.length && !efforts.includes(level)) {
@@ -91,7 +93,7 @@ export function resolveThinkingLevel(
       source,
       configured,
       supported: false,
-      note: `${modelId}: 忽略思考强度 ${level}(来源 ${source}),模型只声明 ${efforts.join('/') || '(无)'}`
+      note: l10n.t('{model}: ignoring thinking level {level} (from {source}); the model only declares {efforts}', { model: modelId, level, source, efforts: efforts.join('/') || l10n.t('(none)') })
     };
   }
   return {
@@ -99,6 +101,6 @@ export function resolveThinkingLevel(
     source,
     configured,
     supported: true,
-    note: `${modelId}: 思考强度 ${level},来源 ${source}`
+    note: l10n.t('{model}: thinking level {level}, from {source}', { model: modelId, level, source })
   };
 }

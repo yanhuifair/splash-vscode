@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { l10n } from './l10n';
 import { SplashClient } from './client';
 import { errorMessage, SplashModelProvider, type RequestState } from './provider';
 
@@ -27,14 +28,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
     // 生成中优先:本地模型首字慢,不提示的话会以为扩展没反应。
     if (state === 'failed') {
-      status.text = '$(error) Splash · 请求失败';
-      status.tooltip = `${provider.error ?? '最近一次请求失败'} — 点击检查服务状态(10 秒后恢复正常显示)`;
+      status.text = l10n.t('$(error) Splash · Request failed');
+      status.tooltip = l10n.t('{error} — click to check the server status (normal display returns in 10 seconds)', { error: provider.error ?? l10n.t('The last request failed') });
       status.show();
       return;
     }
     if (state !== 'idle') {
-      status.text = state === 'waiting' ? '$(sync~spin) Splash · 等待响应' : '$(sync~spin) Splash · 生成中';
-      status.tooltip = '正在与 splash 通信。首字迟迟不来通常是模型在加载权重或排队,可看 Output 面板 Splash 频道。';
+      status.text = state === 'waiting' ? l10n.t('$(sync~spin) Splash · Waiting for response') : l10n.t('$(sync~spin) Splash · Generating');
+      status.tooltip = l10n.t('Talking to splash. A slow first token usually means weights are loading or the request is queued; see the Splash Output channel.');
       status.show();
       return;
     }
@@ -44,18 +45,18 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (models.length === 0) {
       if (error) {
         status.text = '$(circle-slash) Splash';
-        status.tooltip = `Splash 未连接: ${error}`;
+        status.tooltip = l10n.t('Splash not connected: {error}', { error });
       } else {
         status.text = '$(debug-disconnect) Splash';
-        status.tooltip = 'Splash 已连接,但没有匹配的模型(检查 splash.modelFilter)。';
+        status.tooltip = l10n.t('Splash is connected but no model matches (check splash.modelFilter).');
       }
     } else {
       const more = models.length > 1 ? ` (+${models.length - 1})` : '';
       status.text = `${provider.isStale ? '$(warning)' : '$(cpu)'} Splash · ${current.name}${more}`;
-      const header = provider.isStale ? `服务暂时连不上,显示的是上次结果: ${error}\n` : '';
+      const header = provider.isStale ? l10n.t('Service is temporarily unreachable; showing the last result: {error}\n', { error: error ?? l10n.t('The last request failed') }) : '';
       status.tooltip =
         header +
-        models.map((model) => `${model.name} · 输入 ${model.maxInputTokens} / 输出 ${model.maxOutputTokens}`).join('\n');
+        models.map((model) => l10n.t('{name} · input {input} / output {output}', { name: model.name, input: model.maxInputTokens, output: model.maxOutputTokens })).join('\n');
     }
     status.show();
   };
@@ -85,19 +86,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const models = await provider.refresh(false);
       render();
       if (models.length) {
-        void vscode.window.showInformationMessage(`Splash: 已加载 ${models.length} 个模型,可在聊天模型选择器中选择。`);
+        void vscode.window.showInformationMessage(l10n.t('Splash: loaded {count} models; pick them in the chat model picker.', { count: models.length }));
       }
     }),
     vscode.commands.registerCommand('splash.setApiKey', async () => {
       const existing = (await context.secrets.get(API_KEY_SECRET)) ?? '';
       const value = await vscode.window.showInputBox({
-        title: 'Splash: 设置 API Key',
+        title: l10n.t('Splash: Set API Key'),
         prompt: existing
-          ? '当前已保存一个 Key(存在系统钥匙串)。输入新的值覆盖,留空则清除。'
-          : '对应 splash serve --api-key。存在系统钥匙串,不写进 settings.json。',
+          ? l10n.t('A key is already stored in the system keychain. Enter a new value to overwrite; leave empty to clear.')
+          : l10n.t('Matches splash serve --api-key. Stored in the system keychain, not in settings.json.'),
         password: true,
         ignoreFocusOut: true,
-        placeHolder: existing ? '(留空并回车 = 清除)' : '没有设置 --api-key 就留空'
+        placeHolder: existing ? l10n.t('(leave empty and press Enter = clear)') : l10n.t('Leave empty if you did not set --api-key')
       });
       if (value === undefined) {
         return;
@@ -109,25 +110,25 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         await context.secrets.delete(API_KEY_SECRET);
       }
       provider.setApiKey(trimmed);
-      log(trimmed ? 'API Key 已保存到系统钥匙串' : '已清除系统钥匙串里的 API Key');
+      log(trimmed ? l10n.t('API Key saved to the system keychain') : l10n.t('Cleared the API Key from the system keychain'));
       await provider.refresh(false);
       render();
       void vscode.window.showInformationMessage(
-        trimmed ? 'Splash: API Key 已保存(系统钥匙串)。' : 'Splash: 已清除 API Key,回退到 splash.apiKey 设置。'
+        trimmed ? l10n.t('Splash: API Key saved (system keychain).') : l10n.t('Splash: API Key cleared; falling back to the splash.apiKey setting.')
       );
     }),
     vscode.commands.registerCommand('splash.manage', async () => {
       const actions: { label: string; detail: string; command: string; argument?: string }[] = [
-        { label: '检查本地服务状态', detail: '探测 /health 并刷新模型列表', command: 'splash.checkServer' },
-        { label: '诊断模型', detail: '输出配置来源、模型列表与思考策略', command: 'splash.diagnoseModels' },
-        { label: '设置 API Key', detail: '存到系统钥匙串，不写进 settings.json', command: 'splash.setApiKey' },
-        { label: '刷新模型列表', detail: '重新读取 /v1/models', command: 'splash.refreshModels' },
-        { label: '打开日志', detail: 'Output 面板 Splash 频道', command: 'splash.openLog' },
-        { label: '打开设置', detail: '在设置里筛选 @splash', command: 'workbench.action.openSettings', argument: '@splash' }
+        { label: l10n.t('Check local server status'), detail: l10n.t('Probe /health and refresh the model list'), command: 'splash.checkServer' },
+        { label: l10n.t('Diagnose models'), detail: l10n.t('Print config source, model list, and thinking policy'), command: 'splash.diagnoseModels' },
+        { label: l10n.t('Set API Key'), detail: l10n.t('Store in the system keychain, not settings.json'), command: 'splash.setApiKey' },
+        { label: l10n.t('Refresh model list'), detail: l10n.t('Reload /v1/models'), command: 'splash.refreshModels' },
+        { label: l10n.t('Open log'), detail: l10n.t('Splash channel in the Output panel'), command: 'splash.openLog' },
+        { label: l10n.t('Open settings'), detail: l10n.t('Filter settings by @splash'), command: 'workbench.action.openSettings', argument: '@splash' }
       ];
       const choice = await vscode.window.showQuickPick(actions, {
-        title: 'Splash · 管理模型提供程序',
-        placeHolder: '选择要执行的操作'
+        title: l10n.t('Splash · Manage model provider'),
+        placeHolder: l10n.t('Choose an action')
       });
       if (choice) {
         await vscode.commands.executeCommand(choice.command, ...(choice.argument ? [choice.argument] : []));
@@ -142,12 +143,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       try {
         const all = await vscode.lm.selectChatModels();
         const ours = all.filter((model) => model.vendor === VENDOR);
-        output.appendLine(`VS Code 返回 ${all.length} 个模型,其中 Splash ${ours.length} 个:`);
+        output.appendLine(l10n.t('VS Code returned {total} models, {ours} from Splash:', { total: all.length, ours: ours.length }));
         for (const model of ours) {
           output.appendLine(`  - ${model.id} (${model.name})`);
         }
       } catch (error) {
-        output.appendLine(`读取 VS Code 模型列表失败: ${errorMessage(error)}`);
+        output.appendLine(l10n.t('Failed to read the VS Code model list: {error}', { error: errorMessage(error) }));
       }
 
       const settings = provider.currentSettings();
@@ -158,21 +159,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         settings.headers
       );
       try {
-        output.appendLine(`/health: ${(await client.health()) ? 'ok' : '未就绪'}`);
+        output.appendLine(`/health: ${(await client.health()) ? l10n.t('ok') : l10n.t('not ready')}`);
       } catch (error) {
-        output.appendLine(`/health 失败: ${errorMessage(error)}`);
+        output.appendLine(l10n.t('/health failed: {error}', { error: errorMessage(error) }));
       }
       try {
         const models = await client.listModels();
-        output.appendLine(`/v1/models: ${models.length} 个`);
+        output.appendLine(l10n.t('/v1/models: {count} models', { count: models.length }));
         for (const model of models.slice(0, 20)) {
           output.appendLine(`  - ${model.id}`);
         }
         if (models.length > 20) {
-          output.appendLine(`  ... 还有 ${models.length - 20} 个`);
+          output.appendLine(l10n.t('  ... and {count} more', { count: models.length - 20 }));
         }
       } catch (error) {
-        output.appendLine(`/v1/models 失败: ${errorMessage(error)}`);
+        output.appendLine(l10n.t('/v1/models failed: {error}', { error: errorMessage(error) }));
       }
       output.appendLine('--- End Diagnostics ---');
     }),
@@ -187,9 +188,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         ).health();
         const models = await provider.refresh(true);
         render();
-        const detail = models.map((model) => model.name).join(', ') || '无';
+        const detail = models.map((model) => model.name).join(', ') || l10n.t('none');
         void vscode.window.showInformationMessage(
-          `Splash @ ${settings.baseUrl} · ${healthy ? '健康' : '未就绪'} · 模型: ${detail}`
+          l10n.t('Splash @ {url} · {state} · models: {detail}', { url: settings.baseUrl, state: healthy ? l10n.t('healthy') : l10n.t('not ready'), detail })
         );
       } catch (error) {
         render();

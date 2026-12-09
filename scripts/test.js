@@ -10,7 +10,8 @@ const checks = [
   ['工具调用清洗与修复', 'toolCallsCheck.js'],
   ['按模型思考强度', 'thinkingCheck.js'],
   ['超时推导', 'timeoutCheck.js'],
-  ['慢服务 / 错误分类 / 重试', 'slowServerErrorCheck.js']
+  ['慢服务 / 错误分类 / 重试', 'slowServerErrorCheck.js'],
+  ['本地化覆盖', 'l10nCheck.js']
 ];
 
 const tsc = path.join(root, 'node_modules', '.bin', 'tsc');

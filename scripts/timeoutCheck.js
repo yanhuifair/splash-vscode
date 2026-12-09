@@ -11,7 +11,7 @@ const cases = [
   [
     '权重已卸载(默认 idle-release 10m)-> connect 至少 180s',
     { weights: { idle_release_seconds: 600, released: true }, admission: { waiting: 0 }, scheduler: { queued: 0 }, latency: { http_request: { count: 10, sum: 30 } } },
-    (t) => t.connectMs === 180_000 && /权重已卸载/.test(t.notes[0])
+    (t) => t.connectMs === 180_000 && /Weights unloaded/.test(t.notes[0])
   ],
   [
     '有请求排队 -> 每个排队请求加 15s',
@@ -42,7 +42,7 @@ const cases = [
   [
     '-1 -> 该项完全关闭(不限制)',
     { weights: { released: false } },
-    (t, value) => value.connectMs === 0 && value.idleMs === 0 && /已关闭/.test(t.notes.join(' ')),
+    (t, value) => value.connectMs === 0 && value.idleMs === 0 && /disabled/.test(t.notes.join(' ')),
     { connectTimeoutMs: -1, idleTimeoutMs: -1, requestTimeoutMs: -1 }
   ]
 ];

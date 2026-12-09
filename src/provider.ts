@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { l10n } from './l10n';
 import {
   SplashClient,
   SplashError,
@@ -116,7 +117,7 @@ function probeThinkingPart(log: (message: string) => void): ThinkingPartCtor | u
       thinkingPartCtor = candidate as ThinkingPartCtor;
     }
   } catch (error) {
-    log(`当前 VS Code 未暴露 LanguageModelThinkingPart,思考内容改用引用块显示: ${errorMessage(error)}`);
+    log(l10n.t('VS Code does not expose LanguageModelThinkingPart; thinking content falls back to blockquotes: {error}', { error: errorMessage(error) }));
   }
   return thinkingPartCtor;
 }
@@ -186,18 +187,18 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
       .map(([id, level]) => `${id}=${typeof level === 'boolean' ? String(level) : level}`)
       .join(', ');
     const lines = [
-      `配置来源: ${this.activeKey ? `管理模型配置组 ${this.activeKey.slice(0, 8)}` : 'workspace splash.*'}`,
-      `服务地址: ${settings.baseUrl}`,
-      `模型白名单: ${settings.allowedModels.length ? settings.allowedModels.join(', ') : '(全部)'}`,
-      `自定义 headers: ${Object.keys(settings.headers).join(', ') || '(无)'}`,
-      `API Key: ${settings.apiKey ? '已配置' : '未配置'}`,
-      `全局思考强度: ${settings.reasoningEffort}`,
-      `按模型覆盖: ${overrides || '(无)'}`,
-      `已缓存模型: ${state.models.length}${state.lastError ? ` (最近错误: ${state.lastError})` : ''}`
+      l10n.t('Config source: {source}', { source: this.activeKey ? l10n.t('Manage Models config group {key}', { key: this.activeKey.slice(0, 8) }) : 'workspace splash.*' }),
+      l10n.t('Server URL: {url}', { url: settings.baseUrl }),
+      l10n.t('Model whitelist: {models}', { models: settings.allowedModels.length ? settings.allowedModels.join(', ') : l10n.t('(all)') }),
+      l10n.t('Custom headers: {headers}', { headers: Object.keys(settings.headers).join(', ') || l10n.t('(none)') }),
+      l10n.t('API Key: {state}', { state: settings.apiKey ? l10n.t('configured') : l10n.t('not configured') }),
+      l10n.t('Global reasoning effort: {level}', { level: settings.reasoningEffort }),
+      l10n.t('Per-model overrides: {overrides}', { overrides: overrides || l10n.t('(none)') }),
+      l10n.t('Cached models: {count}{error}', { count: state.models.length, error: state.lastError ? l10n.t(' (last error: {message})', { message: state.lastError }) : '' })
     ];
     for (const model of state.models) {
       lines.push(
-        `  - ${model.id} | efforts=${(model.efforts ?? []).join('/') || '(未声明)'} | ${state.thinkingNotes.get(model.id) ?? '本次会话尚未发起请求'}`
+        l10n.t('  - {model} | efforts={efforts} | {note}', { model: model.id, efforts: (model.efforts ?? []).join('/') || l10n.t('(undeclared)'), note: state.thinkingNotes.get(model.id) ?? l10n.t('no request yet this session') })
       );
     }
     return lines;
@@ -233,10 +234,10 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
         const returned = new Set(descriptions.map((model) => model.id));
         const missing = configured.filter((id) => !returned.has(id));
         if (missing.length) {
-          this.log(`配置组里这些模型服务未返回: ${missing.join(', ')}`);
+          this.log(l10n.t('These config-group models are not returned by the server: {models}', { models: missing.join(', ') }));
         }
       }
-      this.log(`已加载 ${state.models.length} 个模型: ${state.models.map((model) => model.id).join(', ') || '(无)'}`);
+      this.log(l10n.t('Loaded {count} models: {ids}', { count: state.models.length, ids: state.models.map((model) => model.id).join(', ') || l10n.t('(none)') }));
     } catch (error) {
       state.lastError = errorMessage(error);
       // 一次网络抖动不该把模型选择器清空:保留上次结果,只标记为过期。
@@ -246,11 +247,11 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
       }
       state.nextRetryAt = Date.now() + RETRY_BACKOFF_MS;
       this.log(
-        `读取模型列表失败: ${state.lastError}${state.stale ? `(保留上次 ${state.models.length} 个模型)` : ''}`
+        l10n.t('Failed to read the model list: {error}{stale}', { error: state.lastError, stale: state.stale ? l10n.t(' (keeping the previous {count} models)', { count: state.models.length }) : '' })
       );
       if (!silent) {
-        void vscode.window.showWarningMessage(`Splash: ${state.lastError}`, '打开设置').then((choice) => {
-          if (choice === '打开设置') {
+        void vscode.window.showWarningMessage(l10n.t('Splash: {error}', { error: state.lastError }), l10n.t('Open settings')).then((choice) => {
+          if (choice === l10n.t('Open settings')) {
             void vscode.commands.executeCommand('workbench.action.openSettings', '@splash');
           }
         });
@@ -294,7 +295,7 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
     const request = this.buildRequest(model, messages, options, settings, state);
     const maxTokens = request.max_tokens ?? settings.maxOutputTokens;
     this.log(
-      `→ ${model.id} @ ${settings.baseUrl}${key ? ` (配置组 ${key.slice(0, 8)})` : ''} | ${request.messages.length} 条消息 | tools=${request.tools?.length ?? 0}/${options.tools?.length ?? 0} | max_tokens=${request.max_tokens}`
+      l10n.t('→ {model} @ {url}{group} | {messages} messages | tools={tools} | max_tokens={maxTokens}', { model: model.id, url: settings.baseUrl, group: key ? l10n.t(' (group {key})', { key: key.slice(0, 8) }) : '', messages: request.messages.length, tools: `${request.tools?.length ?? 0}/${options.tools?.length ?? 0}`, maxTokens })
     );
 
     const controller = new AbortController();
@@ -353,14 +354,14 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
         reasoning.finish();
       }
       if (error instanceof SplashTimeoutError) {
-        this.log(`请求超时: ${error.message}${error.detail ? ` (${error.detail})` : ''}`);
+        this.log(l10n.t('Request timed out: {message}{detail}', { message: error.message, detail: error.detail ? l10n.t(' ({detail})', { detail: error.detail }) : '' }));
         throw new Error(await this.describeTimeout(error, settings));
       }
       if (cancelled) {
         throw new vscode.CancellationError();
       }
-      this.log(`请求失败: ${errorMessage(error)}`);
-      throw error instanceof SplashError ? new Error(`${error.message}(详细日志:Output → Splash)`) : error;
+      this.log(l10n.t('Request failed: {error}', { error: errorMessage(error) }));
+      throw error instanceof SplashError ? new Error(l10n.t('{message} (detailed log: Output → Splash)', { message: error.message })) : error;
     } finally {
       cancellation.dispose();
       this.requestEmitter.fire(failed ? 'failed' : 'idle');
@@ -370,43 +371,43 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
 
     const resolved = resolveToolCalls([...toolCalls.values()], offeredTools(options.tools, settings.maxToolsPerRequest));
     if (finishReason === 'length') {
-      this.log(`  ! 输出在 ${maxTokens} tokens 处被截断(splash.maxOutputTokens)`);
+      this.log(l10n.t('  ! output truncated at {maxTokens} tokens (splash.maxOutputTokens)', { maxTokens }));
       if (maxTokens >= NOTICE_MIN_MAX_TOKENS) {
         progress.report(
           new vscode.LanguageModelTextPart(
-            `\n\n_回复在 ${maxTokens} tokens 处被截断,可调大 \`splash.maxOutputTokens\`。_\n`
+            l10n.t('\n\n_Reply was truncated at {maxTokens} tokens; raise `splash.maxOutputTokens`._\n', { maxTokens })
           )
         );
       }
     }
     if (resolved.skipped.length) {
       for (const skip of resolved.skipped) {
-        this.log(`  ✗ 跳过工具调用 ${skip.name}: ${skip.reason} | 原始参数 ${preview(skip.args)}`);
+        this.log(l10n.t('  ✗ skipped tool call {name}: {reason} | raw args {args}', { name: skip.name, reason: skip.reason, args: preview(skip.args) }));
       }
       if (maxTokens >= NOTICE_MIN_MAX_TOKENS) {
         progress.report(
           new vscode.LanguageModelTextPart(
-            `\n\n_Splash: 已跳过 ${resolved.skipped.length} 个无效工具调用(${resolved.skipped.map((skip) => `${skip.name}: ${skip.reason}`).join(';')})。_\n`
+            l10n.t('\n\n_Splash: skipped {count} invalid tool calls ({list})._\n', { count: resolved.skipped.length, list: resolved.skipped.map((skip) => `${skip.name}: ${skip.reason}`).join(';') })
           )
         );
       }
     }
     for (const call of resolved.calls) {
       progress.report(new vscode.LanguageModelToolCallPart(call.callId, call.name, call.input));
-      this.log(`  ↳ 工具 ${call.name}(${preview(stableStringify(call.input))})${call.repaired ? ' [参数被截断,已修复]' : ''}`);
+      this.log(l10n.t('  ↳ tool {name}({args}){repaired}', { name: call.name, args: preview(stableStringify(call.input)), repaired: call.repaired ? l10n.t(' [args truncated, repaired]') : '' }));
     }
 
     // 完全空白的气泡看起来像扩展坏了,给一句明确交代。
     if (!textLength && !reasoning.length && !resolved.calls.length && finishReason !== 'length' && maxTokens >= NOTICE_MIN_MAX_TOKENS) {
       progress.report(
         new vscode.LanguageModelTextPart(
-          `\n\n_模型没有返回内容(finish=${finishReason ?? '未知'})。可重试一次,或打开 Output → Splash 看这次请求的原始返回。_\n`
+          l10n.t('\n\n_Model returned no content (finish={reason}). Retry once, or open Output → Splash to inspect the raw response._\n', { reason: finishReason ?? l10n.t('unknown') })
         )
       );
     }
 
     this.log(
-      `← ${model.id} | 文本 ${textLength} 字符 | 思考 ${reasoning.length} 字符 | 工具调用 ${resolved.calls.length} 个${resolved.skipped.length ? ` (跳过 ${resolved.skipped.length} 个)` : ''} | finish=${finishReason ?? '未知'} | ${usageText(usage)}`
+      l10n.t('← {model} | text {text} chars | thinking {thinking} chars | tool calls {calls}{skipped} | finish={finish} | {usage}', { model: model.id, text: textLength, thinking: reasoning.length, calls: resolved.calls.length, skipped: resolved.skipped.length ? l10n.t(' (skipped {count})', { count: resolved.skipped.length }) : '', finish: finishReason ?? l10n.t('unknown'), usage: usageText(usage) })
     );
   }
 
@@ -444,7 +445,7 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
         // 服务在加载权重/被占用时,这条路径会被 VS Code 对每条消息反复调用,
         // 没有冷却就会把整个上下文计算拖死。
         state.tokenizerDownUntil = Date.now() + TOKENIZER_BACKOFF_MS;
-        this.log(`token 统计失败,${Math.round(TOKENIZER_BACKOFF_MS / 1000)}s 内改用估算: ${errorMessage(error)}`);
+        this.log(l10n.t('token counting failed; using estimates for {seconds}s: {error}', { seconds: Math.round(TOKENIZER_BACKOFF_MS / 1000), error: errorMessage(error) }));
       } finally {
         link.dispose();
       }
@@ -603,7 +604,7 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
       }
     }
     const derived = deriveTimeouts(settings, state.statusCache);
-    const note = `超时 connect=${derived.connectMs} idle=${derived.idleMs} total=${derived.totalMs}`;
+    const note = l10n.t('timeout connect={connect} idle={idle} total={total}', { connect: derived.connectMs, idle: derived.idleMs, total: derived.totalMs });
     if (note !== state.lastTimeoutNote) {
       state.lastTimeoutNote = note;
       this.log(`${note}${derived.notes.length ? ` | ${derived.notes.join(' | ')}` : ''}`);
@@ -619,7 +620,7 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
       state.statusAt = Date.now();
     } catch (error) {
       state.statusAt = Date.now();
-      this.log(`读取 /status 失败,超时改用${state.statusCache ? '上次结果' : '内置默认'}: ${errorMessage(error)}`);
+      this.log(l10n.t('failed to read /status; timeouts use {source}: {error}', { source: state.statusCache ? l10n.t('last result') : l10n.t('built-in defaults'), error: errorMessage(error) }));
     }
     return state.statusCache;
   }
@@ -647,13 +648,13 @@ export class SplashModelProvider implements vscode.LanguageModelChatProvider<Spl
     }
     const suffix =
       verdict === 'online'
-        ? `${settings.baseUrl} 在线(/health 正常),只是这一次请求太慢:可加大 splash.connectTimeoutMs / splash.idleTimeoutMs,或减少上下文与工具数量、把 splash.reasoningEffort 调成 low。`
+        ? l10n.t('{url} is online (/health ok); this one request was just too slow: raise splash.connectTimeoutMs / splash.idleTimeoutMs, or reduce context and tools, or set splash.reasoningEffort to low.', { url: settings.baseUrl })
         : verdict === 'busy'
-          ? `${settings.baseUrl} 端口能连上,但连 /health 都没在 2500 ms 内应答,服务大概率正在加载模型或被其他请求占用;请等它空闲后再试,或加大 splash.connectTimeoutMs。`
+          ? l10n.t('{url} accepts connections but did not answer /health within 2500 ms; the server is probably loading models or busy with other requests; wait until it is idle, or raise splash.connectTimeoutMs.', { url: settings.baseUrl })
           : verdict === 'rejected'
-            ? `${settings.baseUrl} 在线,但 /health 返回 ${status}${status === 401 || status === 403 ? ':检查 splash.apiKey 是否与 splash serve --api-key 一致。' : ',服务自己报错了,看 splash serve 的终端输出。'}`
-            : `看起来 ${settings.baseUrl} 上没有可用的 splash 服务:请先运行 splash serve,或检查 splash.baseUrl。`;
-    this.log(`超时探测 /health: ${verdict}${status ? ` (${status})` : ''}`);
+            ? l10n.t('{url} is online but /health returned {status}{hint}', { url: settings.baseUrl, status: status ?? l10n.t('unknown'), hint: status === 401 || status === 403 ? l10n.t(': check that splash.apiKey matches splash serve --api-key.') : l10n.t(', the server itself errored; see the splash serve terminal output.') })
+            : l10n.t('there does not seem to be a splash service on {url}: run splash serve first, or check splash.baseUrl.', { url: settings.baseUrl });
+    this.log(l10n.t('timeout probe /health: {verdict}{status}', { verdict, status: status ? l10n.t(' ({status})', { status }) : '' }));
     return `Splash: ${error.message} ${suffix}`;
   }
 }
@@ -687,19 +688,19 @@ export function readSettings(): SplashSettings {
 }
 
 function describeModel(model: SplashModelDescription, context: number, efforts: readonly string[]): string {
-  const bits = [`${context} 上下文`];
+  const bits = [l10n.t('{context} context', { context })];
   if (model.vision || (model.input_modalities ?? []).length) {
-    bits.push(`输入: ${(model.input_modalities ?? (model.vision ? ['text', 'image'] : ['text'])).join('/')}`);
+    bits.push(l10n.t('input: {modes}', { modes: (model.input_modalities ?? (model.vision ? ['text', 'image'] : ['text'])).join('/') }));
   }
   if (model.reasoning?.thinks) {
-    bits.push(`思考: ${efforts.join('/') || 'on'}${model.reasoning.default ? ` (默认 ${model.reasoning.default})` : ''}`);
+    bits.push(l10n.t('thinking: {efforts}{default}', { efforts: efforts.join('/') || 'on', default: model.reasoning.default ? l10n.t(' (default {level})', { level: model.reasoning.default }) : '' }));
   }
   return `${model.id}\n${bits.join(' · ')}`;
 }
 
 function usageText(usage: Usage | undefined): string {
   if (!usage) {
-    return 'usage 未知';
+    return l10n.t('usage unknown');
   }
   return `prompt ${usage.prompt_tokens ?? '?'} / completion ${usage.completion_tokens ?? '?'} / total ${usage.total_tokens ?? '?'}`;
 }
@@ -714,7 +715,7 @@ function offeredTools(tools: readonly vscode.LanguageModelChatTool[] | undefined
 
 function preview(value: string, limit = 160): string {
   const singleLine = value.replace(/\s+/g, ' ').trim();
-  return singleLine.length > limit ? `${singleLine.slice(0, limit)}…` : singleLine || '(空)';
+  return singleLine.length > limit ? `${singleLine.slice(0, limit)}…` : singleLine || l10n.t('(empty)');
 }
 
 function stableStringify(value: unknown): string {
@@ -820,7 +821,7 @@ class ReasoningSink {
       return;
     }
     this.progress.report(
-      new vscode.LanguageModelTextPart(`\n**思考过程**\n${quoteLines(this.accumulated.trim())}\n\n`)
+      new vscode.LanguageModelTextPart(l10n.t('\n**Thinking**\n') + quoteLines(this.accumulated.trim()) + '\n\n')
     );
   }
 
@@ -832,7 +833,7 @@ class ReasoningSink {
       this.progress.report(new this.ThinkingPart(value));
       return true;
     } catch (error) {
-      this.log(`思考块输出失败,本次改用引用块显示: ${errorMessage(error)}`);
+      this.log(l10n.t('thinking block output failed; using blockquotes for this reply: {error}', { error: errorMessage(error) }));
       this.ThinkingPart = undefined;
       return false;
     }
@@ -849,7 +850,7 @@ class ReasoningSink {
         this.progress.report(new vscode.LanguageModelTextPart('\n'));
       } else {
         this.headerShown = true;
-        this.progress.report(new vscode.LanguageModelTextPart('\n**思考过程**\n'));
+        this.progress.report(new vscode.LanguageModelTextPart(l10n.t('\n**Thinking**\n')));
       }
     }
     this.progress.report(new vscode.LanguageModelTextPart(`${quoteLines(text)}\n`));

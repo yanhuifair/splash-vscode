@@ -12,8 +12,8 @@ const tools = [
 
 const cases = [
   ['截断的参数会被补全', [{ id: 'a', name: 'readFile', args: '{"path":"/tmp/a' }], (r) => r.calls.length === 1 && r.calls[0].input.path === '/tmp/a' && r.calls[0].repaired],
-  ['缺必需参数的调用会被跳过', [{ id: 'b', name: 'runInTerminal', args: '{}' }], (r) => r.calls.length === 0 && /缺少必需参数/.test(r.skipped[0].reason)],
-  ['未知工具名会被跳过', [{ id: 'c', name: 'delete_everything', args: '{}' }], (r) => r.calls.length === 0 && /不在本次提供的工具列表里/.test(r.skipped[0].reason)],
+  ['缺必需参数的调用会被跳过', [{ id: 'b', name: 'runInTerminal', args: '{}' }], (r) => r.calls.length === 0 && /Missing required arguments/.test(r.skipped[0].reason)],
+  ['未知工具名会被跳过', [{ id: 'c', name: 'delete_everything', args: '{}' }], (r) => r.calls.length === 0 && /Not in the offered tool list/.test(r.skipped[0].reason)],
   ['下划线/大小写差异会对齐真实工具名', [{ id: 'd', name: 'read_file', args: '{"path":"/x"}' }], (r) => r.calls.length === 1 && r.calls[0].name === 'readFile'],
   ['完全相同的重复调用只保留一次', [{ id: 'e', name: 'problems', args: '{"a":1}' }, { id: 'f', name: 'problems', args: '{"a":1}' }], (r) => r.calls.length === 1 && r.skipped.length === 1],
   ['服务端返回重复 id 会被改名', [{ id: 'g', name: 'problems', args: '{"a":1}' }, { id: 'g', name: 'problems', args: '{"a":2}' }], (r) => r.calls[0].callId === 'g' && r.calls[1].callId === 'g_2'],

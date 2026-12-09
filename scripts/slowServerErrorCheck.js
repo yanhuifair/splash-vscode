@@ -74,7 +74,7 @@ const cases = [
         (_req, res) => setTimeout(() => res.end('{"choices":[]}'), 1_500),
         (baseUrl) => new SplashClient(baseUrl, undefined, { connectMs: 300, idleMs: 1_000, totalMs: 5_000 }).streamChat(request, () => {})
       ),
-    (error) => error instanceof SplashTimeoutError && error.kind === 'connect' && /没有应答/.test(error.message) && /加载模型/.test(error.message)
+    (error) => error instanceof SplashTimeoutError && error.kind === 'connect' && /did not respond/.test(error.message) && /loading models/.test(error.message)
   ],
   [
     '流式回复中途断流 -> idle 超时',
@@ -99,7 +99,7 @@ const cases = [
             });
         }
       ),
-    (error) => error instanceof SplashTimeoutError && error.kind === 'idle' && /没有新输出/.test(error.message)
+    (error) => error instanceof SplashTimeoutError && error.kind === 'idle' && /no new output/.test(error.message)
   ],
   [
     '一直有输出但超过总上限 -> total 超时',
@@ -112,7 +112,7 @@ const cases = [
         },
         (baseUrl) => new SplashClient(baseUrl, undefined, { connectMs: 500, idleMs: 1_000, totalMs: 700 }).streamChat(request, () => {})
       ),
-    (error) => error instanceof SplashTimeoutError && error.kind === 'total' && /超过 700 ms/.test(error.message)
+    (error) => error instanceof SplashTimeoutError && error.kind === 'total' && /aborted after 700 ms/.test(error.message)
   ],
   [
     '端口没人监听 -> 才说无法连接',
@@ -122,7 +122,7 @@ const cases = [
       await close(server);
       return new SplashClient(`http://127.0.0.1:${port}`, undefined, { connectMs: 2_000, idleMs: 2_000, totalMs: 2_000 }).streamChat(request, () => {});
     },
-    (error) => !(error instanceof SplashTimeoutError) && error instanceof SplashError && /无法连接 splash/.test(error.message)
+    (error) => !(error instanceof SplashTimeoutError) && error instanceof SplashError && /Cannot connect to splash/.test(error.message)
   ],
   [
     '服务返回 500 -> 带上状态码,不再静默空回复',
@@ -194,7 +194,7 @@ const cases = [
         },
         (baseUrl) => new SplashClient(baseUrl, undefined, { connectMs: 1_000, idleMs: 400, totalMs: 5_000 }).streamChat(request, () => {})
       ),
-    (error) => error instanceof SplashTimeoutError && error.kind === 'idle' && /没有新输出/.test(error.message)
+    (error) => error instanceof SplashTimeoutError && error.kind === 'idle' && /no new output/.test(error.message)
   ],
   [
     '服务端不认 stream_options(400)-> 去掉它自动重试一次',
