@@ -17,7 +17,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 concurrency:
@@ -64,6 +64,17 @@ jobs:
         with:
           name: splash-vsix
           path: build/splash.vsix
+
+      # 标签触发时把 vsix 挂到 GitHub Release:artifact 90 天过期,Release 资产永久可下载。
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" build/splash.vsix \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --latest
 
       - name: Publish with PAT
         if: env.VSCE_PAT != '' && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true)
