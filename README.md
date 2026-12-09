@@ -2,11 +2,11 @@
 
 [![VS Code 1.104+](https://img.shields.io/badge/VS%20Code-1.104%2B-007ACC?logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-[English](https://github.com/yanhuifair/splash-vscode/blob/main/README.en.md) · **中文**
+[English](https://github.com/yanhuifair/vscode-splash/blob/main/README.en.md) · **中文**
 
 把本地 `splash serve` 接入 VS Code 的聊天模型体系：模型选择器里出现 `Splash` 分组，其它扩展也能用 `vscode.lm.selectChatModels({ vendor: 'splash' })` 调用它。
 
-仓库：[yanhuifair/splash-vscode](https://github.com/yanhuifair/splash-vscode)
+仓库：[yanhuifair/vscode-splash](https://github.com/yanhuifair/vscode-splash)
 
 ## 特性
 
@@ -50,7 +50,7 @@ code --install-extension fairyan.splah
 ```
 
 想从源码编译安装（`npm install && npm run install-ext`），步骤见
-[开发者文档](https://github.com/yanhuifair/splash-vscode/blob/main/docs/Development.md)。
+[开发者文档](https://github.com/yanhuifair/vscode-splash/blob/main/docs/Development.md)。
 
 ### 3. 重载并使用
 
@@ -180,7 +180,7 @@ VS Code 1.127+ 可在「管理模型」里为 Splash 添加任意多个配置组
 
 ## 更多文档
 
-贡献者文档（本地开发、自测命令、实现要点、Marketplace 发布流程）见 [docs/Development.md](https://github.com/yanhuifair/splash-vscode/blob/main/docs/Development.md)。
+贡献者文档（本地开发、自测命令、实现要点、Marketplace 发布流程）见 [docs/Development.md](https://github.com/yanhuifair/vscode-splash/blob/main/docs/Development.md)。
 
 ## 许可证
 

@@ -116,7 +116,7 @@ First-time setup:
 1. Create a publisher on the Visual Studio Marketplace management page. The publisher ID used here is `fairyan`; it cannot be changed after creation.
 2. Add a **Trusted Publishing** policy to that publisher:
    - Repository owner: `yanhuifair`
-   - Repository: `splash-vscode`
+   - Repository: `vscode-splash`
    - Workflow: `publish.yml`
    - Environment: empty
 3. In GitHub repository **Settings → Secrets and variables → Actions → Variables**, add `VSCE_PUBLISHER=<publisher ID>`.

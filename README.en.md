@@ -2,11 +2,11 @@
 
 [![VS Code 1.104+](https://img.shields.io/badge/VS%20Code-1.104%2B-007ACC?logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/) ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-**English** · [简体中文](https://github.com/yanhuifair/splash-vscode/blob/main/README.md)
+**English** · [简体中文](https://github.com/yanhuifair/vscode-splash/blob/main/README.md)
 
 Connect a local `splash serve` to VS Code's chat model system: a `Splash` group appears in the model picker, and other extensions can call it through `vscode.lm.selectChatModels({ vendor: 'splash' })`.
 
-Repository: [yanhuifair/splash-vscode](https://github.com/yanhuifair/splash-vscode)
+Repository: [yanhuifair/vscode-splash](https://github.com/yanhuifair/vscode-splash)
 
 ## Features
 
@@ -50,7 +50,7 @@ code --install-extension fairyan.splah
 ```
 
 To build and install from source (`npm install && npm run install-ext`), see the
-[developer documentation](https://github.com/yanhuifair/splash-vscode/blob/main/docs/Development.en.md).
+[developer documentation](https://github.com/yanhuifair/vscode-splash/blob/main/docs/Development.en.md).
 
 ### 3. Reload and use
 
@@ -180,7 +180,7 @@ The inference reads live state from splash `/status`:
 
 ## More Documentation
 
-Contributor documentation (local development, self checks, implementation notes, Marketplace release flow) lives in [docs/Development.en.md](https://github.com/yanhuifair/splash-vscode/blob/main/docs/Development.en.md).
+Contributor documentation (local development, self checks, implementation notes, Marketplace release flow) lives in [docs/Development.en.md](https://github.com/yanhuifair/vscode-splash/blob/main/docs/Development.en.md).
 
 ## License
 
