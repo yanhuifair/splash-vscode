@@ -61,7 +61,7 @@ The status bar shows `Splash · <model>`; click it to check the server status.
 
 ### Model Selection
 
-1. Pick a model under the `Splash` group in the model picker. If none appears, run `Splash: 刷新模型列表` (`splash.refreshModels`).
+1. Pick a model under the `Splash` group in the model picker. If none appears, run `Splash: Refresh model list` (`splash.refreshModels`).
    Quantization and context are shown to the right of the model name (`Qwen3.8-27B · Q4_K_M · 32k`), so you can tell them apart without opening the tooltip.
 2. In Agent / tool mode the model advertises tool calling, so VS Code sends the tool list to splash.
    Disable this with `splash.enableTools` if you do not want it.
@@ -82,15 +82,15 @@ The status bar shows `Splash · <model>`; click it to check the server status.
 
 ### Status Bar
 
-During a request the status item becomes `$(sync~spin) Splash · 等待响应` or `生成中`. When local models are slow to produce the first token,
-this makes it clear whether weights are loading or the extension is not responding. On failure it shows `$(error) Splash · 请求失败` for ten seconds;
+During a request the status item becomes `$(sync~spin) Splash · Waiting for response` or `Generating`. When local models are slow to produce the first token,
+this makes it clear whether weights are loading or the extension is not responding. On failure it shows `$(error) Splash · Request failed` for ten seconds;
 click it to check the server status. After generation finishes, it returns to the current model name, which is the model most recently used.
 
 ## Configuration
 
 ### API Key Priority
 
-Provider group `apiKey` > system keychain (`Splash: 设置 API Key(存系统钥匙串)`) > plain `splash.apiKey` setting.
+Provider group `apiKey` > system keychain (`Splash: Set API Key (store in system keychain)`) > plain `splash.apiKey` setting.
 Plain settings can be included in Settings Sync, so prefer the first two options.
 
 ### Provider Configuration Groups (Recommended)
@@ -108,7 +108,7 @@ VS Code 1.127+ can add any number of Splash provider configuration groups in **M
 | `apiKey` | Corresponds to `--api-key`; stored securely by VS Code and takes precedence over the keychain and `splash.apiKey` |
 
 Each group has independent model lists, timeout inference, token caches, and `/tokenize` cooldowns. Requests go back to the address and secret belonging to that model's group.
-The `Splash: 管理 Splash 模型` command remains available as the gear-menu compatibility path for older VS Code versions.
+The `Splash: Manage Splash models` command remains available as the gear-menu compatibility path for older VS Code versions.
 
 ### Settings
 
@@ -135,12 +135,12 @@ The `Splash: 管理 Splash 模型` command remains available as the gear-menu co
 
 | Command | Purpose |
 | --- | --- |
-| `Splash: 刷新模型列表` (`splash.refreshModels`) | Reload `/v1/models` and refresh the chat model picker |
-| `Splash: 检查本地服务状态` (`splash.checkServer`) | Probe `/health` and the model list; output goes to notifications and the `Splash` Output panel |
-| `Splash: 设置 API Key(存系统钥匙串)` (`splash.setApiKey`) | Write the `--api-key` value into the system keychain so it no longer lives in plain `settings.json`; submit an empty value to clear it |
-| `Splash: 管理 Splash 模型` (`splash.manage`) | Unified entry point: check server, diagnose models, set key, refresh models, logs, settings. Also appears in the model picker gear menu |
-| `Splash: 诊断模型` (`splash.diagnoseModels`) | Print config source, VS Code model list, direct `/health` and `/v1/models` probes, and the thinking-level policy to the `Splash` channel |
-| `Splash: 打开日志` (`splash.openLog`) | Open the `Splash` channel in the Output panel, usually the fastest place to debug |
+| `Splash: Refresh model list` (`splash.refreshModels`) | Reload `/v1/models` and refresh the chat model picker |
+| `Splash: Check local server status` (`splash.checkServer`) | Probe `/health` and the model list; output goes to notifications and the `Splash` Output panel |
+| `Splash: Set API Key (store in system keychain)` (`splash.setApiKey`) | Write the `--api-key` value into the system keychain so it no longer lives in plain `settings.json`; submit an empty value to clear it |
+| `Splash: Manage Splash models` (`splash.manage`) | Unified entry point: check server, diagnose models, set key, refresh models, logs, settings. Also appears in the model picker gear menu |
+| `Splash: Diagnose models` (`splash.diagnoseModels`) | Print config source, VS Code model list, direct `/health` and `/v1/models` probes, and the thinking-level policy to the `Splash` channel |
+| `Splash: Open log` (`splash.openLog`) | Open the `Splash` channel in the Output panel, usually the fastest place to debug |
 
 ## Timeout Policy
 
@@ -162,14 +162,14 @@ The inference reads live state from splash `/status`:
 
 | Symptom | What to do |
 | --- | --- |
-| Model list is empty or the `Splash` status item has a slash | splash is not running or the port is wrong; run `Splash: 检查本地服务状态` |
-| Models do not appear in a Chinese UI | Run `Splash: 刷新模型列表` from the Command Palette; if it still fails, check the `Splash` Output panel for errors |
+| Model list is empty or the `Splash` status item has a slash | splash is not running or the port is wrong; run `Splash: Check local server status` |
+| Models do not appear in a Chinese UI | Run `Splash: Refresh model list` from the Command Palette; if it still fails, check the `Splash` Output panel for errors |
 | 401 | The key must match `--api-key`; splash protects every endpoint except `/health` and `/ready`. Check provider group `apiKey` first, then the keychain, then `splash.apiKey`; error messages distinguish 401 from "server not started" |
 | The status bar shows `$(warning)` | The server is temporarily unreachable. The last successfully loaded model list is kept; the icon returns to `$(cpu)` after recovery |
-| Thinking level does not take effect | Run `Splash: 诊断模型` and verify the model ID matches the `splash.thinkingLevels` key exactly and the value is supported by the model's `efforts`; `none` and boolean `false` explicitly disable thinking |
+| Thinking level does not take effect | Run `Splash: Diagnose models` and verify the model ID matches the `splash.thinkingLevels` key exactly and the value is supported by the model's `efforts`; `none` and boolean `false` explicitly disable thinking |
 | Server reports `unknown field stream_options` | Usually harmless: on 400 errors mentioning `stream_options`, the extension retries without that field; combined with connection retry it can send up to 3 requests, and usage data is unavailable in that mode |
-| Chat bubble is completely empty | If the model returns nothing, the bubble shows a short message with the `finish` reason; use `Splash: 打开日志` for details |
-| First request fails right after starting the server | Connection-level failures are retried once after 400ms. If it still fails, the port is probably not listening; run `Splash: 检查本地服务状态` |
+| Chat bubble is completely empty | If the model returns nothing, the bubble shows a short message with the `finish` reason; use `Splash: Open log` for details |
+| First request fails right after starting the server | Connection-level failures are retried once after 400ms. If it still fails, the port is probably not listening; run `Splash: Check local server status` |
 | Server is online but slow, yet the extension says it cannot connect | The three timeout segments are independent, and a timeout probes `/health` to distinguish "online but slow" from "not started". See [Timeout Policy](#timeout-policy) |
 | Who should decide request timeouts? | By default the server decides: all three settings are `0`, total duration is unlimited, and `splash serve --request-timeout` (`none` by default, meaning no expiry) controls the final result. Server-side expiry returns 504 and the extension surfaces the status code plus body |
 | First request is very slow | splash defaults to `--idle-release 10m`, unloads weights after 10 idle minutes, and reloads them on the next request. Connect timeout then infers to 180s. To keep weights resident, run `splash serve --idle-release off` |
