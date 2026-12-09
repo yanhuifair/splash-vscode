@@ -116,7 +116,7 @@ VS Code 商店发布使用 `vsce`。推荐用 GitHub Actions + Trusted Publishin
 1. 在 Visual Studio Marketplace 管理页创建 publisher。当前使用的 ID 是 `fairyan`，创建后不可修改。
 2. 在该 publisher 的 **Trusted Publishing** 中添加策略：
    - Repository owner：`yanhuifair`
-   - Repository：`vscode-splash`
+   - Repository：`splash-vscode`
    - Workflow：`publish.yml`
    - Environment：留空
 3. 在 GitHub 仓库 **Settings → Secrets and variables → Actions → Variables** 添加 `VSCE_PUBLISHER=<publisher ID>`。
