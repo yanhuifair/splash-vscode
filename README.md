@@ -46,7 +46,7 @@ splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
 在扩展面板搜索 **Splash** 安装，或用命令行：
 
 ```bash
-code --install-extension fairyan.vscode-splash
+code --install-extension fairyan.splash-vscode
 ```
 
 想从源码编译安装（`npm install && npm run install-ext`），步骤见
