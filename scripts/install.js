@@ -37,8 +37,8 @@ function packageVsix() {
   const bin = vsceBin();
   fs.mkdirSync(path.dirname(outVsix), { recursive: true });
   const args = bin === 'npx'
-    ? ['vsce', 'package', '--no-dependencies', '--allow-missing-repository', '-o', 'build/splash.vsix']
-    : ['package', '--no-dependencies', '--allow-missing-repository', '-o', 'build/splash.vsix'];
+    ? ['vsce', 'package', '--no-dependencies', '--allow-missing-repository', '-o', 'build/vscode-splash.vsix']
+    : ['package', '--no-dependencies', '--allow-missing-repository', '-o', 'build/vscode-splash.vsix'];
   run(bin, args, 'vsce package');
   if (!fs.existsSync(outVsix)) {
     throw new Error(`没找到打包结果 ${outVsix}`);
@@ -74,7 +74,7 @@ function main() {
   const version = require(path.join(root, 'package.json')).version;
   const vsix = packageVsix();
   const size = (fs.statSync(vsix).size / 1024).toFixed(1);
-  console.log(`打包完成: build/splash.vsix (${size} KB, v${version})`);
+  console.log(`打包完成: build/vscode-splash.vsix (${size} KB, v${version})`);
 
   const cli = findCodeCli();
   if (!cli) {

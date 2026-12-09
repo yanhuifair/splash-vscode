@@ -62,8 +62,8 @@ jobs:
       - name: Upload VSIX
         uses: actions/upload-artifact@v4
         with:
-          name: splash-vsix
-          path: build/splash.vsix
+          name: vscode-splash-vsix
+          path: build/vscode-splash.vsix
 
       # 标签触发时把 vsix 挂到 GitHub Release:artifact 90 天过期,Release 资产永久可下载。
       - name: Create GitHub Release
@@ -71,7 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" build/splash.vsix \
+          gh release create "${GITHUB_REF_NAME}" build/vscode-splash.vsix \
             --title "${GITHUB_REF_NAME}" \
             --generate-notes \
             --latest

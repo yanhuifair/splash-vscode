@@ -46,7 +46,7 @@ splash serve --model unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
 Search for **Splash** in the Extensions view, or install from the command line:
 
 ```bash
-code --install-extension fairyan.splash
+code --install-extension fairyan.vscode-splash
 ```
 
 To build and install from source (`npm install && npm run install-ext`), see the
